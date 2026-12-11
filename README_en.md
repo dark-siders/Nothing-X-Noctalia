@@ -53,11 +53,25 @@ Import the module and enable the plugin:
 }
 ```
 
-The module:
+The module has to be imported **into Home Manager** (`home-manager.sharedModules` or `home.nix`), not into the NixOS module list: in a NixOS evaluation it only declares the options and warns that nothing will be applied.
 
-1. adds the repository as a Noctalia `path` plugin source;
-2. enables `dark_siders/nothing-x`;
-3. appends `python3` and `bluez` to `programs.noctalia.extraPackages` so Noctalia can run the daemon and `bluetoothctl`.
+What it does:
+
+1. When Noctalia itself is configured through its Home Manager module (`programs.noctalia.enable = true`), it adds the repository as a `path` plugin source and enables `dark_siders/nothing-x`.
+2. When that module provides `extraPackages` (Noctalia's own module), `python3` and `bluez` go there; otherwise they go into `home.packages`.
+3. When Noctalia's config is managed by hand (`settings.toml`, dotfiles) with `programs.noctalia.enable` off, the source has to be registered manually:
+
+```toml
+[plugins]
+enabled = [ "dark_siders/nothing-x" ]
+
+[[plugins.source]]
+name = "nothing-x"
+kind = "path"
+enabled = true
+```
+
+The `location` field of this block must point at the directory where the repository is cloned; no concrete path is shown here on purpose.
 
 After rebuilding, add the widget to a bar (**Settings → Bar → Add widget → Nothing X**), or configure it by hand:
 
@@ -79,30 +93,21 @@ binds {
 
 ### Manual, without the module
 
-1. Add the **repository root** (the directory containing `nothing-x/`) as a `path` plugin source in **Settings → Plugins → Add source**.
+1. Add the **repository root** (the directory containing `nothing-x/`) as a `path` plugin source in **Settings → Plugins → Add source**, or write it into `settings.toml` (see the `[[plugins.source]]` block above).
 2. Enable **Nothing X**.
 3. Make sure Noctalia can see `python3` and `bluetoothctl`. On NixOS:
 
 ```nix
-programs.noctalia = {
-  extraPackages = with pkgs; [ python3 bluez ];
-  settings.plugins = {
-    enabled = [ "dark_siders/nothing-x" ];
-    source = [
-      {
-        name = "nothing-x";
-        kind = "path";
-        location = "/path/to/Nothing-X-Noctalia";
-        enabled = true;
-      }
-    ];
-  };
-};
+environment.systemPackages = with pkgs; [ python3 bluez ];
+# or, with Home Manager:
+# home.packages = with pkgs; [ python3 bluez ];
 ```
+
+If Noctalia is managed by its own Home Manager module, the same packages can go into `programs.noctalia.extraPackages` (that option only exists in the module shipped by the Noctalia repository, not in upstream Home Manager).
 
 ## Settings
 
-The plugin settings live under **Settings → Plugins → Nothing X** (the gear on the plugin row). Declaratively:
+The plugin settings live under **Settings → Plugins → Nothing X** (the gear on the plugin row). With Noctalia's Home Manager module they can be set declaratively:
 
 ```nix
 programs.noctalia.settings.plugin_settings."dark_siders/nothing-x" = {
@@ -113,6 +118,18 @@ programs.noctalia.settings.plugin_settings."dark_siders/nothing-x" = {
   popup_seconds = 4;
   accent = "#D71921";
 };
+```
+
+With a hand-written `settings.toml` it is the same block:
+
+```toml
+[plugin_settings."dark_siders/nothing-x"]
+device_mac = "AA:BB:CC:DD:EE:FF"
+poll_seconds = 30
+auto_connect = true
+popup_enabled = true
+popup_seconds = 4
+accent = "#D71921"
 ```
 
 | Key | Default | Meaning |
@@ -193,10 +210,12 @@ python3 -B "$CLI" stop --state-dir "$STATE"
 | `not_paired` | The buds are not paired: `bluetoothctl devices`, then pair them in the Bluetooth settings. |
 | `audio_disconnected` | The device is paired but the audio profile is down. Connect the buds in the system settings. |
 | `connect_failed` | The buds are off or held by a phone. Disconnect them there and retry. |
-| `daemon_unreachable` | `python3` or `bluetoothctl` is missing from Noctalia's `PATH`; check `programs.noctalia.extraPackages`. |
+| `daemon_unreachable` | `python3` or `bluetoothctl` is missing from Noctalia's `PATH`; check that the packages from `programs.nothing-x.packages` (or `home.packages`) are actually installed. |
 | Case battery shows `--` | Normal when the lid is closed; the case reports a level only while open. |
 | Connected in Bluetooth but no data | Inspect `daemon.log`. If RFCOMM does not open, set `rfcomm_channel` manually (for example `6`). |
 | Empty panel/card | Verify the plugin is enabled and the daemon answers `status`; Luau errors are in the Noctalia log. |
+| Plugin missing from Noctalia's list | Noctalia's config is managed by hand: add `[[plugins.source]]` and the `enabled` entry to `settings.toml` (see Installation). |
+| Warning that the module was imported into NixOS | Move the `inputs.nothing-x.homeManagerModules.default` import from the NixOS module list into Home Manager (`home-manager.sharedModules` or `home.nix`). |
 
 ## Limitations
 

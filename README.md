@@ -53,11 +53,25 @@ services.bluetooth.enable = true;
 }
 ```
 
-Модуль сам:
+Модуль нужно импортировать **в Home Manager** (`home-manager.sharedModules` или `home.nix`), а не в список NixOS-модулей: в NixOS-конфиге он только объявит опции и предупредит, что ничего не применится.
 
-1. добавляет репозиторий как `path`-источник плагинов Noctalia;
-2. включает плагин `dark_siders/nothing-x`;
-3. кладёт `python3` и `bluez` в `programs.noctalia.extraPackages`, чтобы демон и `bluetoothctl` были видны Noctalia.
+Что делает модуль:
+
+1. Если Noctalia подключена своим Home Manager-модулем (`programs.noctalia.enable = true`), добавляет репозиторий как `path`-источник плагинов и включает `dark_siders/nothing-x`.
+2. Если у модуля Noctalia есть `extraPackages` (модуль из репозитория Noctalia), кладёт туда `python3` и `bluez`, иначе — в `home.packages`.
+3. Если конфиг Noctalia ведётся вручную (`settings.toml`, dotfiles) и `programs.noctalia.enable` не включён, источник плагина нужно прописать самому:
+
+```toml
+[plugins]
+enabled = [ "dark_siders/nothing-x" ]
+
+[[plugins.source]]
+name = "nothing-x"
+kind = "path"
+enabled = true
+```
+
+Поле `location` в этом блоке должно указывать на каталог, в который склонирован репозиторий; готовый путь здесь намеренно не приводится.
 
 После пересборки добавьте виджет в бар: **Настройки → Бар → Добавить виджет → Nothing X**, либо вручную в конфиге Noctalia:
 
@@ -79,30 +93,21 @@ binds {
 
 ### Вручную, без модуля
 
-1. Добавьте **корень этого репозитория** (каталог, внутри которого лежит `nothing-x/`) как `path`-источник плагинов Noctalia (**Настройки → Плагины → Добавить источник**).
+1. Добавьте **корень этого репозитория** (каталог, внутри которого лежит `nothing-x/`) как `path`-источник плагинов Noctalia (**Настройки → Плагины → Добавить источник**) или прописав его в `settings.toml` (см. блок `[[plugins.source]]` выше).
 2. Включите **Nothing X**.
-3. Убедитесь, что Noctalia видит `python3` и `bluetoothctl`. В NixOS это делается так:
+3. Убедитесь, что Noctalia видит `python3` и `bluetoothctl`. Если Noctalia стоит из NixOS:
 
 ```nix
-programs.noctalia = {
-  extraPackages = with pkgs; [ python3 bluez ];
-  settings.plugins = {
-    enabled = [ "dark_siders/nothing-x" ];
-    source = [
-      {
-        name = "nothing-x";
-        kind = "path";
-        location = "/путь/к/Nothing-X-Noctalia";
-        enabled = true;
-      }
-    ];
-  };
-};
+environment.systemPackages = with pkgs; [ python3 bluez ];
+# или, если используется Home Manager:
+# home.packages = with pkgs; [ python3 bluez ];
 ```
+
+Если же Noctalia управляется своим Home Manager-модулем, те же пакеты можно положить в `programs.noctalia.extraPackages` (эта опция есть только в модуле из репозитория Noctalia, не в upstream Home Manager).
 
 ## Настройки
 
-Параметры плагина лежат в **Настройки → Плагины → Nothing X** (шестерёнка на строке плагина). Декларативно их можно задать так:
+Параметры плагина лежат в **Настройки → Плагины → Nothing X** (шестерёнка на строке плагина). Если конфиг Noctalia управляется через её Home Manager-модуль, их можно задать декларативно:
 
 ```nix
 programs.noctalia.settings.plugin_settings."dark_siders/nothing-x" = {
@@ -113,6 +118,18 @@ programs.noctalia.settings.plugin_settings."dark_siders/nothing-x" = {
   popup_seconds = 4;
   accent = "#D71921";
 };
+```
+
+При ручном `settings.toml` это тот же блок:
+
+```toml
+[plugin_settings."dark_siders/nothing-x"]
+device_mac = "AA:BB:CC:DD:EE:FF"
+poll_seconds = 30
+auto_connect = true
+popup_enabled = true
+popup_seconds = 4
+accent = "#D71921"
 ```
 
 | Ключ | По умолчанию | Что делает |
@@ -193,10 +210,12 @@ python3 -B "$CLI" stop --state-dir "$STATE"
 | `not_paired` | Наушники не сопряжены: `bluetoothctl devices`, затем сопряжение в настройках Bluetooth. |
 | `audio_disconnected` | Устройство сопряжено, но аудиопрофиль не поднят. Подключите наушники в системе. |
 | `connect_failed` | Наушники заняты телефоном или выключены. Отключите их от телефона и повторите. |
-| `daemon_unreachable` | Нет `python3` или `bluetoothctl` в `PATH` Noctalia; проверьте `programs.noctalia.extraPackages`. |
+| `daemon_unreachable` | Нет `python3` или `bluetoothctl` в `PATH` Noctalia; проверьте, что пакеты из `programs.nothing-x.packages` (или `home.packages`) реально установлены. |
 | Заряд кейса `--` | Это нормально, когда кейс закрыт: уровень кейса доступен только при открытой крышке. |
 | Нет данных, хотя Bluetooth подключён | Загляните в `daemon.log`: если RFCOMM не открывается, задайте `rfcomm_channel` вручную (например, `6`). |
 | Пустая карточка/панель | Проверьте, что плагин включён, а демон отвечает на `status`; ошибки Luau видны в логе Noctalia. |
+| Плагина нет в списке Noctalia | Конфиг Noctalia ведётся руками: добавьте `[[plugins.source]]` и `enabled` в `settings.toml` (см. «Установка»). |
+| Предупреждение, что модуль импортирован в NixOS | Перенесите импорт `inputs.nothing-x.homeManagerModules.default` из списка NixOS-модулей в Home Manager (`home-manager.sharedModules` или `home.nix`). |
 
 ## Ограничения
 
