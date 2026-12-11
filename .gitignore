@@ -1,0 +1,13 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local test output
+nothing-x/tests/*.log
+nothing-x/tests/tmp/
+
+# Nix
+result
+result-*
+.direnv/

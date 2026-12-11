@@ -1,0 +1,146 @@
+# nothing-x - CMF / Nothing earbuds control for Noctalia v5.
+#
+# The Luau entries are thin: they only render and forward intents. All Bluetooth
+# and RFCOMM work happens in the Python companion daemon (bin/nothingxd), so a
+# slow or missing earbud link can never block the bar.
+
+id = "dark_siders/nothing-x"
+name = "Nothing X"
+version = "1.0.0"
+plugin_api = 48
+author = "dark_siders"
+license = "MIT"
+icon = "headphones"
+tags = ["bluetooth", "audio", "cmf", "nothing"]
+dependencies = ["bluez", "python3"]
+description = "Control CMF / Nothing earbuds: battery, ANC, transparency and sound presets."
+
+# -- plugin settings ---------------------------------------------------------
+# Shared by every entry: the service configures the daemon, the widget/panel
+# only read what they need.
+
+[[setting]]
+key = "device_mac"
+type = "string"
+label_key = "settings.device_mac.label"
+description_key = "settings.device_mac.description"
+default = ""
+
+[[setting]]
+key = "device_name"
+type = "string"
+label_key = "settings.device_name.label"
+description_key = "settings.device_name.description"
+default = ""
+
+[[setting]]
+key = "rfcomm_channel"
+type = "int"
+label_key = "settings.rfcomm_channel.label"
+description_key = "settings.rfcomm_channel.description"
+default = 0
+min = 0
+max = 30
+advanced = true
+
+[[setting]]
+key = "poll_seconds"
+type = "int"
+label_key = "settings.poll_seconds.label"
+description_key = "settings.poll_seconds.description"
+default = 30
+min = 10
+max = 3600
+
+[[setting]]
+key = "auto_connect"
+type = "bool"
+label_key = "settings.auto_connect.label"
+description_key = "settings.auto_connect.description"
+default = true
+
+[[setting]]
+key = "popup_enabled"
+type = "bool"
+label_key = "settings.popup_enabled.label"
+description_key = "settings.popup_enabled.description"
+default = true
+
+[[setting]]
+key = "popup_seconds"
+type = "int"
+label_key = "settings.popup_seconds.label"
+description_key = "settings.popup_seconds.description"
+default = 4
+min = 2
+max = 15
+
+[[setting]]
+key = "accent"
+type = "color"
+label_key = "settings.accent.label"
+description_key = "settings.accent.description"
+default = "#D71921"
+
+[[setting]]
+key = "log_frames"
+type = "bool"
+label_key = "settings.log_frames.label"
+description_key = "settings.log_frames.description"
+default = true
+advanced = true
+
+# -- bar widget --------------------------------------------------------------
+
+[[widget]]
+id = "buds"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "bar_battery"
+  type = "select"
+  label_key = "settings.bar_battery.label"
+  description_key = "settings.bar_battery.description"
+  default = "min"
+  options = [
+    { value = "min", label_key = "settings.bar_battery.option.min" },
+    { value = "left", label_key = "settings.bar_battery.option.left" },
+    { value = "right", label_key = "settings.bar_battery.option.right" },
+    { value = "case", label_key = "settings.bar_battery.option.case" },
+    { value = "none", label_key = "settings.bar_battery.option.none" },
+  ]
+
+  [[widget.setting]]
+  key = "bar_glyph"
+  type = "glyph"
+  label_key = "settings.bar_glyph.label"
+  description_key = "settings.bar_glyph.description"
+  default = "device-airpods"
+
+# -- panel -------------------------------------------------------------------
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 360
+height = 540
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+# -- connection popup (layer) ------------------------------------------------
+
+[[layer]]
+id = "popup"
+entry = "popup.luau"
+layer = "overlay"
+anchors = ["top"]
+margins = { top = 46 }
+exclusive_zone = 0
+keyboard = "none"
+
+# -- headless service --------------------------------------------------------
+
+[[service]]
+id = "core"
+entry = "service.luau"

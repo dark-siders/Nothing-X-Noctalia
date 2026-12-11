@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""CLI entry point for the nothing-x daemon.
+
+The script adds its own directory to ``sys.path`` so it can be executed
+directly from a checkout (``bin/nothingxd``) without installing the package.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from nothingx.daemon import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())
