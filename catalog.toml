@@ -1,0 +1,18 @@
+# Plugin catalog for git sources.
+#
+# Noctalia reads this file from the repository root and never scans subdirectories
+# for `git` sources, so the row below must stay in sync with nothing-x/plugin.toml.
+# The plugin directory is the part of the id after the slash (`nothing-x/`).
+
+[[plugin]]
+id           = "dark_siders/nothing-x"
+name         = "Nothing X"
+version      = "1.0.0"
+author       = "dark_siders"
+license      = "MIT"
+icon         = "headphones"
+description  = "Control CMF / Nothing earbuds: battery, ANC, transparency and sound presets."
+deprecated   = false
+plugin_api   = 48
+tags         = ["bluetooth", "audio", "cmf", "nothing"]
+dependencies = ["bluez", "python3"]

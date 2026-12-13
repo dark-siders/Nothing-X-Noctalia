@@ -42,11 +42,9 @@ Add the repository as a flake input:
 
 ```nix
 {
-  inputs.nothing-x.url = "git+ssh://forgejo@altlinux.space/dark-siders/Nothing-X-Noctalia.git";
+  inputs.nothing-x.url = "git+https://altlinux.space/dark-siders/Nothing-X-Noctalia.git";
 }
 ```
-
-Without SSH access, the same repository works over HTTPS: `git+https://altlinux.space/dark-siders/Nothing-X-Noctalia.git` (for a private repository Nix reads credentials from `~/.netrc` or a git credential helper).
 
 Import the module and enable the plugin:
 
@@ -97,9 +95,31 @@ binds {
 }
 ```
 
+### Published version through a git source
+
+If you do not need the flake, the repository can be registered as a Noctalia **git source**: Noctalia clones it and updates it on demand. The repository root contains `catalog.toml` for that.
+
+```sh
+noctalia msg plugins source add nothing-x git https://altlinux.space/dark-siders/Nothing-X-Noctalia.git
+noctalia msg plugins update nothing-x
+noctalia msg plugins enable dark_siders/nothing-x
+```
+
+The same source in `settings.toml`:
+
+```toml
+[[plugins.source]]
+name = "nothing-x"
+kind = "git"
+location = "https://altlinux.space/dark-siders/Nothing-X-Noctalia.git"
+enabled = true
+```
+
+A git source needs `git` in `PATH`. Noctalia keeps the clone in `~/.local/state/noctalia/plugins/sources/nothing-x` and only sees pushed commits: local edits are ignored. Use `kind = "path"` (see below) while developing and `git` for everyday use.
+
 ### Manual, without the module
 
-1. Add the **repository root** (the directory containing `nothing-x/`) as a `path` plugin source in **Settings → Plugins → Add source**, or write it into `settings.toml` (see the `[[plugins.source]]` block above).
+1. Add the **repository root** (the directory containing `nothing-x/`) as a `path` plugin source in **Settings → Plugins → Add source**, or write it into `settings.toml` (see the `kind = "path"` block above).
 2. Enable **Nothing X**.
 3. Make sure Noctalia can see `python3` and `bluetoothctl`. On NixOS:
 
@@ -231,6 +251,8 @@ python3 -B "$CLI" stop --state-dir "$STATE"
 - ANC levels and EQ presets are model-dependent: the list lives in `bin/nothingx/protocol.py`.
 
 ## Layout
+
+The repository root contains `catalog.toml`, the plugin index used by Noctalia git sources.
 
 ```
 nothing-x/

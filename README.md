@@ -42,11 +42,9 @@ services.bluetooth.enable = true;
 
 ```nix
 {
-  inputs.nothing-x.url = "git+ssh://forgejo@altlinux.space/dark-siders/Nothing-X-Noctalia.git";
+  inputs.nothing-x.url = "git+https://altlinux.space/dark-siders/Nothing-X-Noctalia.git";
 }
 ```
-
-Если SSH-доступ не настроен, тот же репозиторий можно указать по HTTPS: `git+https://altlinux.space/dark-siders/Nothing-X-Noctalia.git` (для приватного репозитория Nix возьмёт креденшелы из `~/.netrc` или git credential helper).
 
 Подключите модуль и включите плагин:
 
@@ -97,9 +95,31 @@ binds {
 }
 ```
 
+### Опубликованная версия через git-источник
+
+Если флейк не нужен, репозиторий можно подключить как **git-источник** Noctalia: она сама клонирует его и обновляет по команде. Для этого в корне репозитория лежит `catalog.toml`.
+
+```sh
+noctalia msg plugins source add nothing-x git https://altlinux.space/dark-siders/Nothing-X-Noctalia.git
+noctalia msg plugins update nothing-x
+noctalia msg plugins enable dark_siders/nothing-x
+```
+
+Тот же источник в `settings.toml`:
+
+```toml
+[[plugins.source]]
+name = "nothing-x"
+kind = "git"
+location = "https://altlinux.space/dark-siders/Nothing-X-Noctalia.git"
+enabled = true
+```
+
+Для git-источника нужен `git` в `PATH`. Noctalia хранит клон в `~/.local/state/noctalia/plugins/sources/nothing-x` и видит только запушенные коммиты: локальные правки не подхватываются. Для разработки удобнее `kind = "path"` (см. ниже), для повседневного использования — `git`.
+
 ### Вручную, без модуля
 
-1. Добавьте **корень этого репозитория** (каталог, внутри которого лежит `nothing-x/`) как `path`-источник плагинов Noctalia (**Настройки → Плагины → Добавить источник**) или прописав его в `settings.toml` (см. блок `[[plugins.source]]` выше).
+1. Добавьте **корень этого репозитория** (каталог, внутри которого лежит `nothing-x/`) как `path`-источник плагинов Noctalia (**Настройки → Плагины → Добавить источник**) или прописав его в `settings.toml` (см. блок с `kind = "path"` выше).
 2. Включите **Nothing X**.
 3. Убедитесь, что Noctalia видит `python3` и `bluetoothctl`. Если Noctalia стоит из NixOS:
 
@@ -231,6 +251,8 @@ python3 -B "$CLI" stop --state-dir "$STATE"
 - Эквалайзер и уровни ANC зависят от модели: список пресетов задан в `bin/nothingx/protocol.py`.
 
 ## Структура
+
+В корне репозитория лежит `catalog.toml` — индекс плагина для git-источников Noctalia.
 
 ```
 nothing-x/
