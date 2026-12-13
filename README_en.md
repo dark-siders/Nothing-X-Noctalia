@@ -16,6 +16,12 @@ Tested on **CMF Buds 2a** (firmware 1.0.1.60, channel 6). Other CMF / Nothing mo
 
 All Bluetooth work lives in a small Python daemon (standard library only). The Luau side renders the UI and sends commands over a Unix socket, so a stuck Bluetooth link can never block the bar.
 
+## Screenshot
+
+<p align="center">
+  <img src="assets/Screen.png" alt="Nothing X panel: connected CMF Buds 2a, noise mode, and equalizer presets" width="900">
+</p>
+
 ## Requirements
 
 - Noctalia **5.5+** (the plugin declares `plugin_api = 48`) with plugins enabled.
